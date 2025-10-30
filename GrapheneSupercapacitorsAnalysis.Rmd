@@ -1,0 +1,64 @@
+---
+title: "GrapheneSupercapacitorsAnalysis"
+author: "Dawid Nowakowski"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(tidy = TRUE)
+```
+
+## Executive summary
+
+some text
+
+## Libraries in use
+
+``` {r libs, message = FALSE}
+library(DT)
+library(dplyr)
+```
+
+``` {r helper_functions, include = FALSE}
+prettyTable <- function(table_df, round_digits=2) {
+    DT::datatable(table_df, style="bootstrap", filter = "top", rownames = FALSE, extensions = "Buttons", options = list(dom = 'Bfrtip', buttons = c('copy', 'csv', 'excel', 'pdf', 'print'))) %>% formatRound(names(dplyr::select_if(table_df, is.numeric)), round_digits)
+}
+```
+
+## Repeatability ensurance
+
+``` {r seed}
+set.seed(45)
+```
+
+## Reading data from file
+
+``` {r load_data, cache = TRUE}
+df <- read.csv('data.csv')
+```
+
+## Overview of raw data
+
+``` {r overview1}
+str(df)
+```
+
+The dataset consists of 925 observations and 21 variables, most of which (16) are numeric, while the remaining ones are text-based.
+
+Column "Limits.of.Potential.Window..V." is a concatenation of the following columns: "Lower.Limit.of.Potential.Window..V." and "Upper.Limit.of.Potential.Window..V.". Therefore, it is redundant for the purposes of the analysis. However, before discarding it, the correlation between variables will be examined at a later stage of the study.
+
+``` {r overview2}
+df %>%
+  summarize(across(everything(), n_distinct)) %>%
+  t() %>%
+  as_tibble(rownames='Columns') %>%
+  rename(Unique_Values = V1) %>%
+  prettyTable
+```
+
+
