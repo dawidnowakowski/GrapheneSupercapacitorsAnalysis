@@ -26,6 +26,7 @@ library(tidyr)
 library(formatR)
 library(skimr)
 library(ggplot2)
+library(reshape2)
 ```
 
 ``` {r helper_functions, include = FALSE}
@@ -155,3 +156,27 @@ sapply(df_clean, function(x) sum(is.na(x))) %>%
   as_tibble(rownames = 'Variable') %>%
   prettyTable
 ```
+
+## Correlation analysis
+
+``` {r correlation}
+numeric_df <- df_clean %>% select(where(is.numeric))
+cormat <- cor(numeric_df)
+
+melted_cormat <- melt(cormat)
+
+ggplot(data = melted_cormat, aes(x = Var1, y = Var2, fill = value)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "blue", high = "red", mid = "white",
+                       midpoint = 0, limit = c(-1, 1), space = "Lab",
+                       name = "Pearson\nCorrelation") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+        axis.title.x = element_blank(),
+        axis.title.y = element_blank()) +
+  coord_fixed() +
+  ggtitle("Correlation Matrix of Numeric Variables")
+
+```
+
+The heatmap confirms that there is a strong correlation between Lower and Upper Limit of Potential Window and Potential Window variables. Potential Window is the mean value of these two variables. There is also a strong correlation between Potential Window and Capacitance and Specific Surface Area. There is a moderate correlation between Electrolyte Concentration and Potential Window.
