@@ -50,6 +50,15 @@ df <- as_tibble(read.csv('data.csv'))
 ##### Number of observations in the dataset: `r nrow(df)`
 ##### Number of variables in the dataset: `r ncol(df)`
 
+
+### Data types
+``` {r}
+sapply(df, class) %>%
+  as_tibble(rownames = "Variables") %>%
+  prettyTable
+```
+
+
 ``` {r}
 sapply(df %>% select(where(is.numeric)), function(x) {
   c(Min = min(x, na.rm=TRUE),
@@ -62,9 +71,7 @@ as_tibble(rownames = "Variable") %>%
 prettyTable
 ```
 
-The dataset consists of 925 observations and 21 variables, most of which (16) are numeric, while the remaining ones are text-based.
-
-Column "Limits.of.Potential.Window..V." is a concatenation of the following columns: "Lower.Limit.of.Potential.Window..V." and "Upper.Limit.of.Potential.Window..V.". Therefore, it is redundant for the purposes of the analysis. However, before discarding it, the correlation between variables will be examined at a later stage of the study.
+The dataset consists of 925 observations and 21 variables, most of which (16) are numeric, while the remaining ones are text-based. The dataset shows a wide variation in properties of graphene-based supercapacitors. Capacitance and specific surface area exhibit large standard deviations, indicating diverse material performance and testing conditions.
 
 ### Unique values
 
@@ -77,6 +84,9 @@ df %>%
   prettyTable
 ```
 
+The number of unique values in the “Ref.” variable indicates that the observations come from 198 different studies. The variables can be divided into two groups: material properties and test results. This diversity suggests that the dataset covers a wide range of experimental conditions and material configurations, which increases its analytical potential. Such variability may be key to identifying which properties have the strongest influence on performance, especially capacitance. Some columns, such as “Cell.Configuration..three.two.electrode.system.”, show low variability, indicating that the studies were standardized in certain aspects
+
+
 ### Missing values
 
 #### Not available
@@ -87,18 +97,20 @@ na_list[na_list > 0] %>%
   prettyTable
 ```
 
-##### Out of the 21 variables, 16 contain missing values (NAs), and 9 of them have more than 570 missing entries. This means that over half of the observations cannot be easily compared with those that have complete data. Among these 9 variables, 4 have around — or even more than — 700 missing values. It should be considered if those variables should or should not be removed from the analysis.
+Out of the 21 variables, 16 contain missing values (NAs), and 9 of them have more than 570 missing entries. This indicates that over half of the observations cannot be directly compared with those that have complete data. Among these 9 variables, 4 have around or even more than 700 missing values. Such a high level of incompleteness suggests that these variables may need to be excluded or imputed before further analysis.
+
 ***
 
 #### Null
-##### There are `r sum(unlist(lapply(df, function(x) sum(is.null(x)))))` NULL values in the dataset.
+There are `r sum(unlist(lapply(df, function(x) sum(is.null(x)))))` NULL values in the dataset.
 
 ***
 
 #### Empty strings
 ``` {r missing_values2}
 empty_strings <- sapply(df[sapply(df, is.character)], function(x) sum(x == ''))
-empty_strings[empty_strings > 0]
+empty_strings[empty_strings > 0] %>%
+  as_tibble(rownames='Columns') %>%
+  prettyTable
 ```
-
-##### Among the text-based variables there are 3 that have empty string as a value, but the highest number of missing values is 22 so it is shouldn't have negative impact on the analysis.
+Among the text-based variables there are 3 that have an empty string as a value. However, the highest number of missing entries is 22, which is relatively low and should not have significant impact on the analysis.
