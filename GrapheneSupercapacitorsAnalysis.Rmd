@@ -22,6 +22,9 @@ some text
 ``` {r libs, message = FALSE}
 library(DT)
 library(dplyr)
+library(tidyr)
+library(formatR)
+library(skimr)
 ```
 
 ``` {r helper_functions, include = FALSE}
@@ -39,26 +42,63 @@ set.seed(45)
 ## Reading data from file
 
 ``` {r load_data, cache = TRUE}
-df <- read.csv('data.csv')
+df <- as_tibble(read.csv('data.csv'))
 ```
 
 ## Overview of raw data
 
-``` {r overview1}
-str(df)
+##### Number of observations in the dataset: `r nrow(df)`
+##### Number of variables in the dataset: `r ncol(df)`
+
+``` {r}
+sapply(df %>% select(where(is.numeric)), function(x) {
+  c(Min = min(x, na.rm=TRUE),
+    Max = max(x, na.rm=TRUE),
+    Mean = mean(x, na.rm=TRUE),
+    Sd = sd(x, na.rm=TRUE))
+}) %>%
+t() %>%
+as_tibble(rownames = "Variable") %>% 
+prettyTable
 ```
 
 The dataset consists of 925 observations and 21 variables, most of which (16) are numeric, while the remaining ones are text-based.
 
 Column "Limits.of.Potential.Window..V." is a concatenation of the following columns: "Lower.Limit.of.Potential.Window..V." and "Upper.Limit.of.Potential.Window..V.". Therefore, it is redundant for the purposes of the analysis. However, before discarding it, the correlation between variables will be examined at a later stage of the study.
 
-``` {r overview2}
+### Unique values
+
+``` {r overview2, warning = FALSE}
 df %>%
   summarize(across(everything(), n_distinct)) %>%
   t() %>%
-  as_tibble(rownames='Columns') %>%
+  as_tibble(rownames='Variable') %>%
   rename(Unique_Values = V1) %>%
   prettyTable
 ```
 
+### Missing values
 
+#### Not available
+``` {r missing_values1}
+na_list <- sapply(df, function(x) sum(is.na(x)))
+na_list[na_list > 0] %>%
+  as_tibble(rownames='Columns') %>%
+  prettyTable
+```
+
+##### Out of the 21 variables, 16 contain missing values (NAs), and 9 of them have more than 570 missing entries. This means that over half of the observations cannot be easily compared with those that have complete data. Among these 9 variables, 4 have around — or even more than — 700 missing values. It should be considered if those variables should or should not be removed from the analysis.
+***
+
+#### Null
+##### There are `r sum(unlist(lapply(df, function(x) sum(is.null(x)))))` NULL values in the dataset.
+
+***
+
+#### Empty strings
+``` {r missing_values2}
+empty_strings <- sapply(df[sapply(df, is.character)], function(x) sum(x == ''))
+empty_strings[empty_strings > 0]
+```
+
+##### Among the text-based variables there are 3 that have empty string as a value, but the highest number of missing values is 22 so it is shouldn't have negative impact on the analysis.
