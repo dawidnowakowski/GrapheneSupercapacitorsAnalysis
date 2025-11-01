@@ -10,7 +10,7 @@ output:
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
-knitr::opts_chunk$set(tidy = TRUE)
+#knitr::opts_chunk$set(tidy = TRUE)
 ```
 
 ## Executive summary
@@ -27,6 +27,7 @@ library(formatR)
 library(skimr)
 library(ggplot2)
 library(reshape2)
+library(plotly)
 ```
 
 ``` {r helper_functions, include = FALSE}
@@ -143,7 +144,7 @@ For the purposes of analysis and subsequent application of Explainable Artificia
 missing_percent <- sapply(df, function(x) mean(is.na(x)))
 cols_to_drop <- names(missing_percent[missing_percent > 0.7])
 
-df_clean <- df %>% select(-cols_to_drop)
+df_clean <- df %>% select(-all_of(cols_to_drop))
 
 numeric_cols <- df_clean %>% select(where(is.numeric)) %>% colnames()
 
@@ -180,3 +181,91 @@ ggplot(data = melted_cormat, aes(x = Var1, y = Var2, fill = value)) +
 ```
 
 The heatmap confirms that there is a strong correlation between Lower and Upper Limit of Potential Window and Potential Window variables. Potential Window is the mean value of these two variables. There is also a strong correlation between Potential Window and Capacitance and Specific Surface Area. There is a moderate correlation between Electrolyte Concentration and Potential Window.
+
+
+## Visualizations of trends and dependencies
+
+Below, two scatter plots illustrate the relationship between specific surface area (SSA) and capacitance.
+The size of each point represents the observed potential window — larger dots indicate higher potential values.
+The color corresponds to the current density applied during testing.
+The first plot is based on the processed dataset after handling missing values, while the second one uses the raw data with outliers removed based on quantile thresholds.
+
+``` {r interactive, warning = FALSE}
+p <- df_clean %>%
+  plot_ly(
+    x = ~Specific.Surface.Area..m.2.g.,
+    y = ~Capacitance..F.g.,
+    color = ~Current.Density..A.g.,
+    size = ~Potential.Window..V.,
+    text = ~paste(
+      "Ref:", Ref.,
+      "<br>Electrode:", Electrode.Configuration,
+      "<br>Electrolyte:", Electrolyte.Chemical.Formula,
+      "<br>Current density:", round(Current.Density..A.g., 2),
+      "<br>SSA:", round(Specific.Surface.Area..m.2.g., 2),
+      "<br>Capacitance:", round(Capacitance..F.g., 2)
+    ),
+    type = "scatter",
+    mode = "markers",
+    marker = list(opacity = 0.8)
+  ) %>%
+  layout(
+    title = "Relationship between surface area and capacitance",
+    xaxis = list(title = "Specific Surface Area (m²/g)"),
+    yaxis = list(title = "Capacitance (F/g)")
+  )
+
+p
+```
+
+``` {r}
+```{r interactive_raw, message=FALSE, warning=FALSE}
+
+lower_color <- quantile(df$Current.Density..A.g., 0.02, na.rm = TRUE)
+upper_color <- quantile(df$Current.Density..A.g., 0.98, na.rm = TRUE)
+
+lower_size <- quantile(df$Potential.Window..V., 0.02, na.rm = TRUE)
+upper_size <- quantile(df$Potential.Window..V., 0.98, na.rm = TRUE)
+
+
+df_filtered <- df %>%
+  filter(
+    !is.na(Specific.Surface.Area..m.2.g.),
+    !is.na(Capacitance..F.g.),
+    between(Current.Density..A.g., lower_color, upper_color),
+    between(Potential.Window..V., lower_size, upper_size)
+  )
+
+p_raw_filtered <- df_filtered %>%
+  plot_ly(
+    x = ~Specific.Surface.Area..m.2.g.,
+    y = ~Capacitance..F.g.,
+    color = ~Current.Density..A.g.,
+    size = ~Potential.Window..V.,
+    text = ~paste(
+      "Ref:", Ref.,
+      "<br>Electrode:", Electrode.Configuration,
+      "<br>Electrolyte:", Electrolyte.Chemical.Formula,
+      "<br>Current density:", round(Current.Density..A.g., 2),
+      "<br>SSA:", round(Specific.Surface.Area..m.2.g., 2),
+      "<br>Capacitance:", round(Capacitance..F.g., 2)
+    ),
+    hoverinfo = "text",
+    type = "scatter",
+    mode = "markers",
+    marker = list(opacity = 0.8)
+  ) %>%
+  layout(
+    title = "Relationship between surface area and capacitance (raw data, no outliers)",
+    xaxis = list(title = "Specific Surface Area (m²/g)"),
+    yaxis = list(title = "Capacitance (F/g)")
+  )
+
+p_raw_filtered
+
+```
+
+The first plot is not particularly informative due to the influence of outliers and the imputation of missing values using the median. In contrast, the second plot provides a much clearer view of the underlying relationships. Normally, capacitance is expected to increase with growing specific surface area; however, the plots reveal the opposite trend. The highest capacitance of 2474 F/g is observed for a very small surface area of 12.15 m²/g, while the largest surface area of 2393 m²/g corresponds to a capacitance of only 282 F/g. 
+
+
+This observation suggests that increasing the total surface area does not necessarily lead to better performance per unit mass. From a practical perspective, it may be more efficient to use multiple smaller capacitors rather than a single large capacitor with excessive but poorly utilized surface area.
