@@ -15,7 +15,9 @@ knitr::opts_chunk$set(echo = TRUE)
 
 ## Executive summary
 
-some text
+The analysis of results from 198 studies on graphene-based supercapacitors demonstrates how material properties and testing parameters influence capacitance. Capacitance does not scale directly with specific surface area (SSA); the highest capacitance per unit mass is observed in materials with relatively low SSA. Correlation heatmap and interactive scatter plot highlight the critical roles of potential window, SSA, and ionic conductivity in predicting capacitance, while current density has minimal impact. Explainable AI analysis, including SHAP values and feature importance, confirm that potential window is the dominant factor influencing overall supercapacitor performance.
+
+The dataset shows substantial variability in experimental conditions and material configurations; several variables with many missing values were excluded from the analysis, limiting direct comparisons for some features. Additionally, multiple outliers demonstrate exceptionally high performance and should be analyzed individually to uncover unique material or testing characteristics
 
 ## Libraries in use
 
@@ -28,6 +30,8 @@ library(skimr)
 library(ggplot2)
 library(reshape2)
 library(plotly)
+library(iml)
+library(randomForest)
 ```
 
 ``` {r helper_functions, include = FALSE}
@@ -274,3 +278,42 @@ This observation suggests that increasing the total surface area does not necess
 The color scale confirms the findings from the correlation analysis — current density shows no significant correlation with any other variable. Across both the x and y axes, the current density values do not exhibit any clear trend or systematic variation with the corresponding variables.
 
 There is a visible trend in the potential window. As capacitance increases, the potential window (indicated by size of point) tends to decrease, while it grows with increasing SSA. This relationship is also reflected in the correlation heatmap.
+
+
+## XAI
+
+### SHAP value for single observation
+
+```{r shap_single, message=FALSE, warning=FALSE}
+# based on https://cran.r-project.org/web/packages/iml/vignettes/intro.html
+
+X <- df_clean %>%
+  select(where(is.numeric)) %>%
+  select(-Capacitance..F.g.)
+y <- df_clean$Capacitance..F.g.
+
+rf <- randomForest(x = X, y = y, ntree = 77, importance = TRUE)
+
+predictor <- Predictor$new(
+  rf,
+  data = X,
+  y = y
+)
+
+shapley <- Shapley$new(predictor, x.interest = X[1, ], sample.size = 50)
+shapley$plot()
+
+shapley$results %>% as_tibble() %>% prettyTable
+```
+
+The plot and table show how specific variables influenced the prediction for this specific observation. For this supercapacitor, the model predicts high capacitance primarily because the material has high ionic conductivity, high surface area, and a high upper voltage limit. Factors that reduce capacitance include graphene defects and slightly excessive electrolyte concentration.
+
+### Global variable importance
+
+``` {r shap_global, message=FALSE, warning=FALSE}
+imp <- FeatureImp$new(predictor, loss = "mae")
+plot(imp)
+```
+
+The plot shows how the mean absolute error of prediction changes when the feature is randomly shuffled. Higher value means that the variable is more important. Black dot represents the mean importance and horizontal bar represents standard deviation across permutations (shuffles). It occurs that the most important feature is the pottential window (total, lower and upper limit). Other features like electrolyte concentration, ionic conductivity, and surface area also matter, but less so globally.
+
