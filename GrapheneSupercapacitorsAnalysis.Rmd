@@ -44,9 +44,8 @@ set.seed(45)
 
 ## Reading data from file
 
-``` {r load_data, cache = TRUE}
+``` {r load_data}
 df <- as_tibble(read.csv('data.csv'))
-prettyTable(df)
 ```
 
 ## Overview of raw data
@@ -56,14 +55,14 @@ prettyTable(df)
 
 
 ### Data types
-``` {r}
+``` {r datatypes}
 sapply(df, class) %>%
   as_tibble(rownames = "Variables") %>%
   prettyTable
 ```
 
 
-``` {r}
+``` {r numeric_overview}
 sapply(df %>% select(where(is.numeric)), function(x) {
   c(Min = min(x, na.rm=TRUE),
     Max = max(x, na.rm=TRUE),
@@ -121,7 +120,7 @@ Among the text-based variables there are 3 that have an empty string as a value.
 
 ### Histograms of numeric variables
 
-``` {r histograms, warning = FALSE, message = FALSE, cache = TRUE}
+``` {r histograms, warning = FALSE, message = FALSE}
 numeric_cols <- df %>% select(where(is.numeric)) %>% colnames()
 
 for(col in numeric_cols){
@@ -203,7 +202,8 @@ p <- df_clean %>%
       "<br>Electrolyte:", Electrolyte.Chemical.Formula,
       "<br>Current density:", round(Current.Density..A.g., 2),
       "<br>SSA:", round(Specific.Surface.Area..m.2.g., 2),
-      "<br>Capacitance:", round(Capacitance..F.g., 2)
+      "<br>Capacitance:", round(Capacitance..F.g., 2),
+      "<br>Potential window:", round(Potential.Window..V., 2)
     ),
     type = "scatter",
     mode = "markers",
@@ -218,8 +218,8 @@ p <- df_clean %>%
 p
 ```
 
-``` {r}
-```{r interactive_raw, message=FALSE, warning=FALSE}
+
+``` {r interactive_raw, message=FALSE, warning=FALSE}
 
 lower_color <- quantile(df$Current.Density..A.g., 0.02, na.rm = TRUE)
 upper_color <- quantile(df$Current.Density..A.g., 0.98, na.rm = TRUE)
@@ -248,7 +248,8 @@ p_raw_filtered <- df_filtered %>%
       "<br>Electrolyte:", Electrolyte.Chemical.Formula,
       "<br>Current density:", round(Current.Density..A.g., 2),
       "<br>SSA:", round(Specific.Surface.Area..m.2.g., 2),
-      "<br>Capacitance:", round(Capacitance..F.g., 2)
+      "<br>Capacitance:", round(Capacitance..F.g., 2),
+      "<br>Potential window:", round(Potential.Window..V., 2)
     ),
     hoverinfo = "text",
     type = "scatter",
@@ -269,3 +270,7 @@ The first plot is not particularly informative due to the influence of outliers 
 
 
 This observation suggests that increasing the total surface area does not necessarily lead to better performance per unit mass. From a practical perspective, it may be more efficient to use multiple smaller capacitors rather than a single large capacitor with excessive but poorly utilized surface area.
+
+The color scale confirms the findings from the correlation analysis — current density shows no significant correlation with any other variable. Across both the x and y axes, the current density values do not exhibit any clear trend or systematic variation with the corresponding variables.
+
+There is a visible trend in the potential window. As capacitance increases, the potential window (indicated by size of point) tends to decrease, while it grows with increasing SSA. This relationship is also reflected in the correlation heatmap.
